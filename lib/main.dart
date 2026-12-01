@@ -1,121 +1,264 @@
 import 'package:flutter/material.dart';
 
+import 'tip_coach.dart';
+
 void main() {
   runApp(const MyApp());
 }
 
+// 🧓 Great-Grandparent
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Pet Pals Signup',
+      debugShowCheckedModeBanner: false,
+      // Visual theme choice: teal "pet adoption" look instead of the purple starter.
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+        useMaterial3: true,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const SignupPage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+class SignupPage extends StatefulWidget {
+  const SignupPage({super.key, this.tipCoach});
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+  /// Injectable so tests can use a zero-delay coach.
+  final TipCoach? tipCoach;
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<SignupPage> createState() => _SignupPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+enum TipStatus { idle, loading, success, error }
 
-  void _incrementCounter() {
+class _SignupPageState extends State<SignupPage> {
+  // 🔑 The Global Key - acts like a remote control for the form
+  final _formKey = GlobalKey<FormState>();
+
+  // 📝 Controllers to track what the user types
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+
+  // 💡 Task A state (kept separate from the form)
+  late final TipCoach _coach = widget.tipCoach ?? TipCoach();
+  TipStatus _tipStatus = TipStatus.idle;
+  String? _tipText;
+  String? _tipError;
+  bool _simulateTipFailure = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _getTip() async {
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _tipStatus = TipStatus.loading;
+      _tipError = null;
     });
+    try {
+      // Only the fixed category goes in. No name, email, or password.
+      final tip = await _coach.getTip(kTipCategory,
+          simulateFailure: _simulateTipFailure);
+      if (!mounted) return;
+      setState(() {
+        _tipText = tip;
+        _tipStatus = TipStatus.success;
+      });
+    } on TipUnavailableException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _tipError = e.message;
+        _tipStatus = TipStatus.error;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
+    return Scaffold( // 👨 Parent
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+        title: const Text('Pet Pals: Join the Adoption Club'),
+        backgroundColor: Colors.teal,
+        foregroundColor: Colors.white,
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Form( // 👶 Child
+          key: _formKey,
+          child: Column(
+            children: [
+              const Text('🐾', style: TextStyle(fontSize: 48)),
+              const Text(
+                'Create Your Account',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 20),
+
+              // 👤 Name Field
+              TextFormField(
+                key: const Key('nameField'),
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Full Name',
+                  prefixIcon: Icon(Icons.person),
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter your name';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 📧 Email Field
+              TextFormField(
+                key: const Key('emailField'),
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Email Address',
+                  prefixIcon: Icon(Icons.email),
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter your email';
+                  }
+                  if (!value.contains('@')) {
+                    return 'Please enter a valid email';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 🔒 Password Field
+              TextFormField(
+                key: const Key('passwordField'),
+                controller: _passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Password',
+                  prefixIcon: Icon(Icons.lock),
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter a password';
+                  }
+                  if (value.length < 6) {
+                    return 'Password must be at least 6 characters';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 24),
+
+              // 🚀 Sign Up Button (only the validators decide success)
+              ElevatedButton(
+                onPressed: () {
+                  if (_formKey.currentState!.validate()) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                            'Demo signup complete — your form passed validation!'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.teal,
+                  foregroundColor: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
+                ),
+                child: const Text('Sign Up', style: TextStyle(fontSize: 18)),
+              ),
+              const SizedBox(height: 32),
+              const Divider(),
+              _buildTipCard(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 💡 Task A: Local AI Signup Coach simulation
+  Widget _buildTipCard() {
+    final loading = _tipStatus == TipStatus.loading;
+    return Card(
+      color: Colors.teal.shade50,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+            const Text('Signup Coach',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'Preset demo tips stored in this app — not AI output. '
+              'Tips never check or approve your signup.',
+              style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+            ),
+            const SizedBox(height: 12),
+            if (_tipStatus == TipStatus.loading)
+              const Row(children: [
+                SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2)),
+                SizedBox(width: 12),
+                Text('Finding a tip…'),
+              ]),
+            if (_tipStatus == TipStatus.success && _tipText != null)
+              Text(_tipText!, key: const Key('tipText')),
+            if (_tipStatus == TipStatus.error)
+              Text(
+                _tipError ?? 'Tip unavailable.',
+                key: const Key('tipError'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                FilledButton.icon(
+                  onPressed: loading ? null : _getTip,
+                  icon: Icon(_tipStatus == TipStatus.error
+                      ? Icons.refresh
+                      : Icons.lightbulb_outline),
+                  label: Text(_tipStatus == TipStatus.error
+                      ? 'Retry'
+                      : 'Get a signup tip'),
+                ),
+              ],
+            ),
+            SwitchListTile(
+              key: const Key('simulateFailure'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: const Text('Demo: simulate tip data failure'),
+              value: _simulateTipFailure,
+              onChanged: (v) => setState(() => _simulateTipFailure = v),
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
       ),
     );
   }
