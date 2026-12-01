@@ -1,6 +1,6 @@
 # The Haunted Signup Mansion: In-Class Activity 11
 
-**Student:** Preston Paris (submitting solo and late; my group submitted the original on time)
+**Student:** Preston Paris (late, solo submission)
 **Track:** Undergraduate (shared build only, no extension)
 **Built from:** my Activity 10 project (`signup_app`). The git history starts with the Activity 10 commits.
 
@@ -39,7 +39,7 @@ Foyer → (push) → Lab → (pushReplacement) → Ballroom. Back from the Lab r
 
 ## Ghost Hunt results
 
-- Automated widget tests (`flutter test`): 9/9 pass. They cover all eight Ghost Hunt cases plus the tip card.
+- Automated widget tests (`flutter test`): 8/8 pass. They cover all eight Ghost Hunt cases plus the tip card.
 - On-device run (`integration_test/ghost_hunt_screens_test.dart` on an Android 16 emulator) walks the whole tour and saves screenshots to `screenshots/`. The full table is in the Word document.
 
 ## Bugs found along the way
