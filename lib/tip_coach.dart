@@ -14,7 +14,7 @@ const Map<String, List<String>> kPresetTips = {
     'Use a passphrase: three or four unrelated words are easier to remember '
         'and harder to guess than one short word.',
     'Do not reuse a password from another site. If that site leaks, your '
-        'Pet Pals account stays safe.',
+        'account here stays safe.',
     'Longer beats fancier. Each extra character adds more protection than '
         'swapping a letter for a symbol.',
     'A password manager can create and remember strong passwords for you, so '
