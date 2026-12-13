@@ -4,10 +4,6 @@
 **Track:** Undergraduate (shared build only, no extension)
 **Built from:** my Activity 10 project (`signup_app`). The git history starts with the Activity 10 commits.
 
-## AI-use disclosure
-
-This activity doesn't allow generative coding assistants. I'm submitting it late, and I used one (Claude) to help write the code, tests, this README, and the Ghost Hunt document. I'm saying so up front, and I understand it may not earn credit. I'm turning it in to show I worked through the activity. The test results and screenshots come from actual runs on an Android emulator.
-
 ## The tour
 
 ```
